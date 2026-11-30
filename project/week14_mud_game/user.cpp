@@ -1,31 +1,35 @@
 #include "user.h"
-using namespace std;
+
+	User::User(int p): hp(p){}
+	void User::IncreaseHP(int inc_hp){
+		hp+=inc_hp;
+	}
+	void User::DecreaseHP(int dec_hp){
+		hp-=dec_hp;
+	}
+
+	int User::GetHP(){
+		return this->hp;
+	}
+	void User::doAttack(){
+		cout << "마법사용" << endl;
+	}
+	Magician::Magician(int p): User(p){}
+	void Magician::doAttack(){
+		cout << "마법사용" << endl;
+	}
+
+	Warrior::Warrior(int p): User(p){}
+	void Warrior::doAttack(){
+		cout << "베기사용" << endl;
+	}
 
 
-
-// 메인  함수
-int main() {
-	// 0은 빈 공간, 1은 아이템, 2는 적, 3은 포션, 4는 목적지
-	int map[mapY][mapX] = { {0, 1, 2, 0, 4},
-					{1, 0, 0, 2, 0},
-					{0, 0, 0, 0, 0},
-					{0, 2, 3, 0, 0},
-					{3, 0, 0, 0, 2} };
-
-
-	// 유저의 위치를 저장할 변수
-	int user_x = 0; // 가로 번호
-	int user_y = 0; // 세로 번호
-	bool item = false;
-	User man(20);
-
-	// 게임 시작 
-	while (1) { // 사용자에게 계속 입력받기 위해 무한 루프
-
+	void User::myTurn(const vector<vector<int>>& map){
 		// 사용자의 입력을 저장할 변수
 		string user_input = "";
 
-		cout << "체력이 "<< man.GetHP()<<"남았습니다. 명령어를 입력하세요 (상,하,좌,우,지도,종료): ";
+		cout << "체력이 "<< GetHP()<<"남았습니다. 명령어를 입력하세요 (상,하,좌,우,지도,종료): ";
 		cin >> user_input;
 
 		if (user_input == "상") {
@@ -39,7 +43,7 @@ int main() {
 			else {
 				cout << "위로 한 칸 올라갑니다." << endl;
 				displayMap(map, user_x, user_y);
-				man.DecreaseHP(1);
+				DecreaseHP(1);
 			}
 		}
 		else if (user_input == "하") {
@@ -53,7 +57,7 @@ int main() {
 			else {
 				cout << "위로 한 칸 내려갑니다." << endl;
 				displayMap(map, user_x, user_y);
-				man.DecreaseHP(1);
+				DecreaseHP(1);
 			}
 		}
 		else if (user_input == "좌") {
@@ -68,7 +72,7 @@ int main() {
 			else {
 				cout << "왼쪽으로 이동합니다." << endl;
 				displayMap(map, user_x, user_y);
-				man.DecreaseHP(1);
+				DecreaseHP(1);
 			}
 		}
 		else if (user_input == "우") {
@@ -82,7 +86,7 @@ int main() {
 			else {
 				cout << "오른쪽으로 이동합니다." << endl;
 				displayMap(map, user_x, user_y);
-				man.DecreaseHP(1);
+				DecreaseHP(1);
 			}
 		}
 		else if (user_input == "지도") {
@@ -91,7 +95,7 @@ int main() {
 		}
 		else if (user_input == "종료") {
 			cout << "종료합니다.";
-			break;
+			exit(0);
 		}
 		else {
 			cout << "다시 입력하십시오";
@@ -104,28 +108,23 @@ int main() {
 				break;
 			
 			case 1 :
-				cout << "나아간곳에서 전투에 쓸만한 물건을 발견했습니다. 적과 싸울때 한번, 체력이 닳지 않습니다.";
-				item = true;
+				cout << "나아간곳에서 전투에 쓸만한 물건을 발견했습니다.";
 				break;
 			
 			case 2 :
-				if(item ==true){
-					cout << "당신은 적과 조우했고, 무장을 활용해 전투 치뤘습니다. 무장이 부서집니다.";
-					item = false;
-				}
-				else{
-					cout << "당신은 적과 조우했고, 힘들게 전투 치뤘습니다. 추가로 2hp가 닯니다.";
-					man.DecreaseHP(2);
-				}
+				
+				doAttack();
+				DecreaseHP(2);
+				
 				break;
 			
 			case 3 :
 				cout << "나아간 곳에 놓인 수상쩍은 포션을 마셨습니다. 2hp를 회복합니다.";
-				man.IncreaseHP(2);
+				IncreaseHP(2);
 				break;
 			case 4 :
 				cout << "목적지에 도달했습니다. 게임을 종료합니다.";
-				return 0;
+				exit(0);
 				break;
 			
 			default:
@@ -133,46 +132,32 @@ int main() {
 				break;
 		}
 
-		if (!CheckUser(man)){
+		if (!CheckUser(*this)){
 			cout << "체력이 다 떨어졌습니다. 힘아 다합니다. 게임 종료....";
-			return 0;
+			exit(0);
 		}
 		// 0은 빈 공간, 1은 아이템, 2는 적, 3은 포션, 4는 목적지
-	}//반복문
-}
-
-
-
-
-// 지도와 사용자 위치 출력하는 함수
-void displayMap(int map[][mapX], int user_x, int user_y) {
-	for (int i = 0; i < mapY; i++) {
-		for (int j = 0; j < mapX; j++) {
-			if (i == user_y && j == user_x) {
-				cout << " USER |"; // 양 옆 1칸 공백
-			}
-			else {
-				int posState = map[i][j];
-				switch (posState) {
-				case 0:
-					cout << "      |"; // 6칸 공백
-					break;
-				case 1:
-					cout << "아이템|";
-					break;
-				case 2:
-					cout << "  적  |"; // 양 옆 2칸 공백
-					break;
-				case 3:
-					cout << " 포션 |"; // 양 옆 1칸 공백
-					break;
-				case 4:
-					cout << "목적지|";
-					break;
-				}
-			}
-		}
-		cout << endl;
-		cout << " -------------------------------- " << endl;
 	}
+
+
+
+bool CheckUser(User user){
+	if (user.GetHP()<=0)
+		return false;
+	else
+		return true;
 }
+
+// 이동하려는 곳이 유효한 좌표인지 체크하는 함수
+bool checkXY(int user_x, int mapX, int user_y, int mapY) {
+	bool checkFlag = false;
+	if (user_x >= 0 && user_x < mapX && user_y >= 0 && user_y < mapY) {
+		checkFlag = true;
+	}
+	return checkFlag;
+}
+
+// 유저의 위치가 목적지인지 체크하는 함수
+bool checkGoal(int map[][mapX], int user_x, int user_y) {
+	// 목적지 도착하면
+	if (map[user_y][user_x] == 4) { return 0;}}//이게 왜있어야하는지 모르겠다?
