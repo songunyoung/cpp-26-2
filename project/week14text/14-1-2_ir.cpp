@@ -3,7 +3,7 @@
 // 문서내 특정단어횟수/총단어수
 //많은 문서에서 나온건 덜 중요하다.
 //기존 빈도에서 빈도 * 가중치 * 가중치
-//보고서도 써야해??
+//보고서도 써야해???
 //바이너리, 스무딩, TF어쩌구, 소문자화 전처리 질문
 
 #include <iostream>
@@ -11,6 +11,7 @@
 #include <vector>
 #include <string>
 #include <cmath>
+#include <cctype>
 #include <stdexcept>
 using namespace std;
 
@@ -36,12 +37,19 @@ vector<string> tokenize(string text) {
     return words;
 }
 
+void downchar(string& text) {//소문자 전처리 기능
+        for (char& c : text) {
+            c = tolower(c);
+        }
+    }
+
+
+    // Document 클래스
 class Document {
 public:
     string filename;
     vector<string> words;
-    vector<double> tfVector;//기존
-    vector<double> tfIDFVector;//추가할것
+    vector<double> tfVector;
     double similarity;
 
     Document(string filename) {
@@ -49,7 +57,8 @@ public:
         similarity = 0.0;
     }
 
-    void load() {
+    //소문자 전처리 기능을 넣은 load 함수임
+    void load(const string& loadType) {
         ifstream file(filename);
 
         if (!file)
@@ -60,6 +69,10 @@ public:
 
         while (getline(file, line))
             text += line + " ";
+
+        if (loadType == "Y" || loadType == "y"){
+            downchar(text);
+        }
 
         words = tokenize(text);
         file.close();
@@ -87,16 +100,46 @@ vector<string> buildVocabulary(const vector<Document>& documents) {
     return vocabulary;
 }
 
-vector<double> makeTFVector(const vector<string>& words, const vector<string>& vocabulary) {
+// TF 벡터를 만드는 함수, 중첩 if문을 벡터 유형을 지정하고, 오류가 나면 에러도 일으키게 해놓았다.
+vector<double> makeTFVector(const vector<string>& words, const vector<string>& vocabulary, const string& vectorType = "TFvector") {
     vector<double> tf(vocabulary.size(), 0.0);
 
-    for (string word : words) {
-        int index = findWord(vocabulary, word);
-        if (index != -1)
-            tf[index]++;
-    }
+    if (vectorType == "TFvector") {
+            for (string word : words) {
+                int index = findWord(vocabulary, word);
+                if (index != -1)
+                    tf[index]++;
+            }
+        }
+        
+    else if (vectorType == "Bvector") {
+            for (string word : words) {
+                int index = findWord(vocabulary, word);
+                if (index != -1)
+                    tf[index] = 1;
+            }
+        }
+
+    else if (vectorType == "STFvector" || vectorType == "TFIDFvector") {
+            for (string word : words) {
+                int index = findWord(vocabulary, word);
+                if (index != -1){
+                    tf[index]++;
+                }
+            }
+            for (double& value : tf) {
+                value /= words.size();
+            }
+        }
+    else{
+        throw invalid_argument("벡터 지정 오류");
+    }    
     return tf;
 }
+
+
+
+//
 
 double cosineSimilarity(const vector<double>& a, const vector<double>& b) {
     double dot = 0.0;
@@ -124,18 +167,26 @@ void printVector(const vector<double>& v) {
     cout << "]" << endl;
 }
 
+
+
 int main() {
     try {
         vector<Document> documents;
+        
+        
 
         documents.push_back(Document("doc1.txt"));
         documents.push_back(Document("doc2.txt"));
         documents.push_back(Document("doc3.txt"));
         documents.push_back(Document("doc4.txt"));
+        
+
+        string loadType;
+        cout << "소문자로 전처리 할것인가? Y/N :";
+        cin >> loadType;
 
         for (Document& doc : documents)
-            doc.load();
-
+            doc.load(loadType);
         vector<string> vocabulary = buildVocabulary(documents);
 
         cout << "Vocabulary" << endl;
@@ -145,8 +196,35 @@ int main() {
             cout << word << " ";
         cout << "]" << endl;
 
-        for (Document& doc : documents)
-            doc.tfVector = makeTFVector(doc.words, vocabulary);
+        string vectorType;
+        cout << "무슨 벡터를 선택할것인가? STFvector Bvector STFvector TFIDFvector 중 하나를 입력하라 :";
+        cin >> vectorType;
+
+        for (Document& doc : documents){
+            doc.tfVector = makeTFVector(doc.words, vocabulary, vectorType);
+        }
+
+        // TF-IDF 벡터를 계산하는 부분
+        if (vectorType == "TFIDFvector") {
+            vector<double> idf(vocabulary.size());
+
+            for (int i = 0; i < vocabulary.size(); i++) {
+                int docCount = 0;
+                for (const Document& doc : documents) {
+                    if (doc.tfVector[i] > 0)
+                        docCount++;
+                }
+                    idf[i] = log((double)documents.size() / docCount);
+            }
+
+            for (Document& doc : documents) {
+                for (int i = 0; i < doc.tfVector.size(); i++) {
+                    doc.tfVector[i] *= idf[i];
+                }
+            }
+        }
+
+
 
         cout << endl;
         cout << "Document TF Vectors" << endl;
@@ -158,9 +236,13 @@ int main() {
 
         cout << endl;
         cout << "검색어를 입력하세요: ";
-
+        cin.ignore();// 이전한글자(\n)을 무시한다.
         string query;
         getline(cin, query);
+        
+        if (loadType == "Y" || loadType == "y"){
+            downchar(query);
+        }
 
         vector<string> queryWords = tokenize(query);
 
