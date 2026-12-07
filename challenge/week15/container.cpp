@@ -50,9 +50,9 @@ int main()
     }
     
     for (string i : s){
-        cout << i << " ";
-        s.clear();
+        cout << i << " ";    
     }
+    s.clear();
 
     for (auto i = m.begin(); i != m.end(); i++){
         cout << i->first << " : " << i->second << endl;
