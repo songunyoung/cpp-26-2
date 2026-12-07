@@ -1,5 +1,4 @@
 #include "user.h"
-
 using namespace std;
 
 
@@ -8,22 +7,39 @@ using namespace std;
 
 // 메인  함수
 int main() {
-	// 0은 빈 공간, 1은 아이템, 2는 적, 3은 포션, 4는 목적지
-	vector<vector<int>> map = { {0, 1, 2, 0, 4},
-					{1, 0, 0, 2, 0},
-					{0, 0, 0, 0, 0},
-					{0, 2, 3, 0, 0},
-					{3, 0, 0, 0, 2} };
+	try{
+		ifstream file("map.txt");
+		if (!file){
+			throw runtime_error("파일을 열 수 없습니다: map.txt");
+		}
+		vector<vector<int>> map;
+		// 0은 빈 공간, 1은 아이템, 2는 적, 3은 포션, 4는 목적지
+		string line;
 
+		while (getline(file, line)) {
+			vector<int> row;
+			for (char c : line) {
+				if (c >= '0' && c <= '4') {
+					row.push_back(c - '0');
+				}
+			}
+			map.push_back(row);
+		}
 
-	// 유저의 위치를 저장할 변수
-	Magician maglor(20);
-	Warrior curassior(20);
+		// 유저의 위치를 저장할 변수
+		Magician maglor(20);
+		Warrior curassior(20);
 
-	// 게임 시작 
-	while (1) { // 사용자에게 계속 입력받기 위해 무한 루프
-		maglor.myTurn(map);
-		curassior.myTurn(map);
+		// 게임 시작 
+		while (1) { // 사용자에게 계속 입력받기 위해 무한 루프
+			maglor.myTurn(map);
+			curassior.myTurn(map);
+		}
+		
+	}
+	catch (const exception& e) {
+		cerr << "오류: " << e.what() << endl;
+		exit(1);
 	}
 }
 
@@ -59,10 +75,3 @@ void displayMap(int map[][mapX], int user_x, int user_y) {
 		cout << " -------------------------------- " << endl;
 	}
 }
-
-
-
-
-
-
-
